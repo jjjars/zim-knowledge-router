@@ -1,0 +1,17 @@
+[Unit]
+Description=Background ZIM Knowledge Indexer (RTX 4060)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/jelly/projects/01_active/zim-knowledge-router
+ExecStart=/home/jelly/face-gpu-venv/bin/python /home/jelly/projects/01_active/zim-knowledge-router/pipelines/01_index_zims.py
+Nice=19
+IOSchedulingClass=idle
+Restart=on-failure
+RestartSec=30
+StandardOutput=append:/home/jelly/projects/logs/zim-router.log
+StandardError=append:/home/jelly/projects/logs/zim-router.log
+
+[Install]
+WantedBy=default.target
