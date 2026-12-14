@@ -31,7 +31,7 @@ def route_query(query, top_k=5, pool_size=250):
 
     tokens = [t.lower() for t in re.findall(r"[a-zA-Z0-9_]+", query) if len(t) >= 2 and t.lower() not in STOPWORDS]
     # Prioritize rarer/longer terms while keeping short technical acronyms like wifi/gpu/ssh
-    specific = sorted(dict.fromkeys(tokens), key=lambda w: (len(w), w), reverse=True)[:6]
+    specific = list(dict.fromkeys(tokens))[:6]
 
     rows = []
     seen = set()
@@ -50,7 +50,9 @@ def route_query(query, top_k=5, pool_size=250):
                 seen.add(r[0])
                 rows.append(r)
 
-    if len(specific) >= 3:
+    if len(specific) >= 4:
+        fetch_fts(" AND ".join(f'"{t}"' for t in specific[:4]), rank=True)
+    if len(rows) < 15 and len(specific) >= 3:
         fetch_fts(" AND ".join(f'"{t}"' for t in specific[:3]), rank=True)
 
     # Try pairwise ANDs across top 4 terms (fast on HDD, catches multi-concept overlap)
