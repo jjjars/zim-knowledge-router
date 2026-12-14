@@ -43,6 +43,12 @@ c.execute("""CREATE TABLE IF NOT EXISTS nodes (
 c.execute("CREATE INDEX IF NOT EXISTS idx_nodes_slug ON nodes(zim_slug);")
 c.execute("CREATE INDEX IF NOT EXISTS idx_nodes_title ON nodes(title);")
 c.execute("CREATE TABLE IF NOT EXISTS completed_zims (zim_file TEXT PRIMARY KEY, completed_at TEXT);")
+c.execute("""CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(
+    title, shorthand, content='nodes', content_rowid='id'
+);""")
+c.execute("""CREATE TRIGGER IF NOT EXISTS nodes_ai AFTER INSERT ON nodes BEGIN
+    INSERT INTO nodes_fts(rowid, title, shorthand) VALUES (new.id, new.title, new.shorthand);
+END;""")
 conn.commit()
 
 def clean_shorthand(html_bytes, title=""):
