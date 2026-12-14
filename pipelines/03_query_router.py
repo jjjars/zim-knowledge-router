@@ -76,11 +76,17 @@ def route_query(query, top_k=5, pool_size=250):
     q_vec = model.encode([query], normalize_embeddings=True)[0].astype(np.float32)
     mat = np.vstack([np.frombuffer(r[5], dtype=np.float32) for r in rows])
     scores = mat @ q_vec
-    top_idx = np.argsort(scores)[::-1][:top_k]
+    top_idx = np.argsort(scores)[::-1][:top_k * 3]
 
     results = []
     for idx in top_idx:
+        if len(results) >= top_k:
+            break
         nid, slug, path, title, shorthand, _ = rows[idx]
+        if "questions_page=" in path:
+            continue
+        if title.strip().lower() == "index" and "/" in path:
+            title = path.rsplit("/", 2)[-2].replace("-", " ").title()
         if "questions_page=" in path:
             continue
         if title.strip().lower() == "index" and "/" in path:
