@@ -8,7 +8,7 @@ DB_PATH = "/mnt/hdd2/kiwix/router_db/zim_intel.db"
 STOPWORDS = {
     "how", "what", "why", "when", "where", "who", "which", "the", "and",
     "for", "with", "from", "into", "that", "this", "can", "does", "use", "using",
-    "are", "you", "causing", "caused", "cause", "getting", "making", "having", "about"
+    "are", "you", "causing", "caused", "cause", "getting", "making", "having", "about", "without", "within", "all", "find", "list", "get", "show", "need", "want"
 }
 
 model = SentenceTransformer("BAAI/bge-small-en-v1.5", device="cpu", local_files_only=True)
