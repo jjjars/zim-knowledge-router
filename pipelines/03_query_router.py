@@ -23,9 +23,11 @@ def format_zim_name(slug):
 
 GENERAL_PREFIXES = ("gardenology", "foss.cooking", "gutenberg_", "dandwiki", "blender.stackexchange", "anime.stackexchange")
 
+KIWIX_HOST = os.getenv("KIWIX_HOST", "192.168.1.214")
+
 def build_url(slug, path):
     port = 8087 if slug.startswith(GENERAL_PREFIXES) else 8086
-    return f"http://localhost:{port}/content/{slug}/{path}"
+    return f"http://{KIWIX_HOST}:{port}/content/{slug}/{path}"
 
 def route_query(query, top_k=5, pool_size=250):
     conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)

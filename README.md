@@ -29,17 +29,17 @@ Offline semantic index, hybrid FTS5 + dense vector search engine, and cross-arch
     "score": 0.826,
     "zim": "askubuntu.com",
     "title": "Screen Sharing in Plasma 6 & Wayland on 22.04",
-    "url": "http://localhost:8086/content/askubuntu.com_en_all_2026-10/questions/1525732/screen-sharing-in-plasma-6-wayland-on-22-04",
+    "url": "http://192.168.1.214:8086/content/askubuntu.com_en_all_2026-10/questions/1525732/screen-sharing-in-plasma-6-wayland-on-22-04",
     "bridges": [
       {
         "zim": "superuser.com",
         "title": "How can I enable Wayland's autorotation in Plasma 6?",
-        "url": "http://localhost:8086/content/superuser.com_en_all_2026-10/questions/1836313/how-can-i-enable-wayland-s-autorotation-in-plasma-6"
+        "url": "http://192.168.1.214:8086/content/superuser.com_en_all_2026-10/questions/1836313/how-can-i-enable-wayland-s-autorotation-in-plasma-6"
       },
       {
         "zim": "https://stackexchange.com",
         "title": "What Linux distributions use KDE Plasma on an Ubuntu base beside Kubuntu and Neon?",
-        "url": "http://localhost:8086/content/https://stackexchange.com_en_all_2026-10/questions/78487/what-linux-distributions-use-kde-plasma-on-an-ubuntu-base-beside-kubuntu-and-n"
+        "url": "http://192.168.1.214:8086/content/https://stackexchange.com_en_all_2026-10/questions/78487/what-linux-distributions-use-kde-plasma-on-an-ubuntu-base-beside-kubuntu-and-n"
       }
     ]
   }
@@ -50,7 +50,7 @@ Offline semantic index, hybrid FTS5 + dense vector search engine, and cross-arch
 - **VRAM-Safe Bridge Mining (`02_mine_bridges.py`):** Streaming SQLite rows into a pre-allocated `np.float16` array before moving to CUDA (`torch.float16`) with `BATCH = 128` keeps peak system RAM at ~740 MB RSS and GPU VRAM at ~2.38 GiB, allowing bridge mining across 1.83M core nodes (~3.3 trillion dot products) to finish in ~19 minutes alongside active `llama-server` and `uvicorn` workloads.
 - **HDD2 FTS5 & Index Performance (`03_query_router.py`):** On a 24.68 GB SQLite database stored on spinning disk, running `ORDER BY bm25(nodes_fts)` on broad single-word `OR` queries stalls on large posting lists. Preserving query token order and running strict multi-term `AND` + pairwise `AND` intersections with `ORDER BY bm25(nodes_fts)` before falling back to an unranked `OR` keeps warm query latency around **0.2s–3.6s**.
 - **Custom ZIM Generation:** See `docs/custom-zims.md` for compiling local Ubuntu Mallard (`yelp-build`) and KDE DocBook (`meinproc6`) manuals into `.zim` archives with `zimwriterfs`.
-- **Next Milestone (`src/`):** Wrap `route_query()` in a persistent FastAPI / MCP server that keeps `BAAI/bge-small-en-v1.5` warm in memory and fetches stripped HTML article content from `http://localhost:8086` and `http://localhost:8087` for local LLM tool calls.
+- **Next Milestone (`src/`):** Wrap `route_query()` in a persistent FastAPI / MCP server that keeps `BAAI/bge-small-en-v1.5` warm in memory and fetches stripped HTML article content from `http://192.168.1.214:8086` and `http://192.168.1.214:8087` for local LLM tool calls.
 
 ## Service Management
 - **Check indexer service:** `systemctl --user status zim-indexer.service`
