@@ -7,7 +7,8 @@ DB_PATH = "/mnt/hdd2/kiwix/router_db/zim_intel.db"
 
 STOPWORDS = {
     "how", "what", "why", "when", "where", "who", "which", "the", "and",
-    "for", "with", "from", "into", "that", "this", "can", "does", "use", "using", "are", "you"
+    "for", "with", "from", "into", "that", "this", "can", "does", "use", "using",
+    "are", "you", "causing", "caused", "cause", "getting", "making", "having", "about"
 }
 
 model = SentenceTransformer("BAAI/bge-small-en-v1.5", device="cpu", local_files_only=True)
@@ -28,27 +29,41 @@ def route_query(query, top_k=5, pool_size=250):
     conn.execute("PRAGMA journal_mode=WAL;")
     c = conn.cursor()
 
-    tokens = [t.lower() for t in re.findall(r"[a-zA-Z0-9_]+", query) if len(t) > 2 and t.lower() not in STOPWORDS]
-    specific = sorted(dict.fromkeys(tokens), key=len, reverse=True)[:5]
+    tokens = [t.lower() for t in re.findall(r"[a-zA-Z0-9_]+", query) if len(t) >= 2 and t.lower() not in STOPWORDS]
+    # Prioritize rarer/longer terms while keeping short technical acronyms like wifi/gpu/ssh
+    specific = sorted(dict.fromkeys(tokens), key=lambda w: (len(w), w), reverse=True)[:6]
 
     rows = []
-    if len(specific) >= 2:
-        and_q = " AND ".join(f'"{t}"' for t in specific[:3])
-        rows = c.execute("""
-            SELECT n.id, n.zim_slug, n.path, n.title, n.shorthand, n.embedding
-            FROM nodes_fts f JOIN nodes n ON f.rowid = n.id
-            WHERE nodes_fts MATCH ? LIMIT ?
-        """, (and_q, pool_size)).fetchall()
+    seen = set()
 
-    if len(rows) < 25 and specific:
-        or_q = " OR ".join(f'"{t}"' for t in specific[:4])
-        extra = c.execute("""
+    def fetch_fts(fts_expr, rank=True, limit=pool_size):
+        order_clause = "ORDER BY bm25(nodes_fts)" if rank else ""
+        res = c.execute(f"""
             SELECT n.id, n.zim_slug, n.path, n.title, n.shorthand, n.embedding
             FROM nodes_fts f JOIN nodes n ON f.rowid = n.id
-            WHERE nodes_fts MATCH ? LIMIT ?
-        """, (or_q, pool_size)).fetchall()
-        seen = {r[0] for r in rows}
-        rows.extend(r for r in extra if r[0] not in seen)
+            WHERE nodes_fts MATCH ?
+            {order_clause}
+            LIMIT ?
+        """, (fts_expr, limit)).fetchall()
+        for r in res:
+            if r[0] not in seen:
+                seen.add(r[0])
+                rows.append(r)
+
+    if len(specific) >= 3:
+        fetch_fts(" AND ".join(f'"{t}"' for t in specific[:3]), rank=True)
+
+    # Try pairwise ANDs across top 4 terms (fast on HDD, catches multi-concept overlap)
+    if len(rows) < 40 and len(specific) >= 2:
+        for i in range(min(3, len(specific))):
+            for j in range(i + 1, min(4, len(specific))):
+                if len(rows) >= pool_size:
+                    break
+                fetch_fts(f'"{specific[i]}" AND "{specific[j]}"', rank=True, limit=80)
+
+    # Fast fallback on top 3 rarest terms without full-table BM25 sort
+    if len(rows) < 25 and specific:
+        fetch_fts(" OR ".join(f'"{t}"' for t in specific[:3]), rank=False, limit=pool_size)
 
     if not rows:
         return []
