@@ -81,6 +81,10 @@ def route_query(query, top_k=5, pool_size=250):
     results = []
     for idx in top_idx:
         nid, slug, path, title, shorthand, _ = rows[idx]
+        if "questions_page=" in path:
+            continue
+        if title.strip().lower() == "index" and "/" in path:
+            title = path.rsplit("/", 2)[-2].replace("-", " ").title()
         bridges = c.execute("""
             SELECT n.zim_slug, n.title, n.path, b.score
             FROM cross_bridges b JOIN nodes n ON b.dst_id = n.id
