@@ -1,7 +1,9 @@
-import sys, os, json, re, sqlite3
+import sys, os, json, re, time, sqlite3
+from datetime import datetime
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
+_t_boot = time.perf_counter()
 os.environ["HF_HUB_OFFLINE"] = "1"
 DB_PATH = "/mnt/hdd2/kiwix/router_db/zim_intel.db"
 
@@ -12,6 +14,7 @@ STOPWORDS = {
 }
 
 model = SentenceTransformer("BAAI/bge-small-en-v1.5", device="cpu", local_files_only=True)
+_t_model = time.perf_counter() - _t_boot
 
 def format_zim_name(slug):
     clean = re.sub(r"_\d{4}-\d{2}$", "", slug)
@@ -99,4 +102,14 @@ def route_query(query, top_k=5, pool_size=250):
 
 if __name__ == "__main__":
     q = " ".join(sys.argv[1:]) or "how to optimize pytorch cuda memory on linux"
-    print(json.dumps(route_query(q), indent=2))
+    t0 = time.perf_counter()
+    res = route_query(q)
+    dt = time.perf_counter() - t0
+    print(json.dumps(res, indent=2))
+    bridge_cnt = sum(len(r["bridges"]) for r in res)
+    zims_hit = len({r["zim"] for r in res} | {b["zim"] for r in res for b in r["bridges"]})
+    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(
+        f"\n[{ts}] Query: {dt:.2f}s | Model init: {_t_model:.2f}s | Hits: {len(res)} | Bridges: {bridge_cnt} | ZIMs touched: {zims_hit}",
+        file=sys.stderr,
+    )
