@@ -1,0 +1,33 @@
+Project Status & Pickup Notes
+
+
+1. What Is Complete & Verified
+
+• SQLite Semantic Index (/mnt/hdd2/kiwix/router_db/zim_intel.db, 24.68 GB):
+	• All 40 ZIM archives (~2.83M nodes: 1.83M core technical/Q&A/custom docs + 1.00M Wikipedia) are embedded (BAAI/bge-small-en-v1.5) and synced with nodes_fts.
+	• Custom Ubuntu 26.04 Desktop Help and KDE Plasma 6 Docs are built, registered in library-tech.xml, and indexed.
+• Cross-ZIM Graph (cross_bridges):
+	• 3,509,941 semantic links (>= 0.79 cosine similarity) pre-computed across the 1.83M core nodes.
+• Database Cleanup Done:
+	• Purged Stack Exchange questions_page=* listing pages from nodes and added the nodes_ad AFTER DELETE trigger so nodes_fts stays synced on deletes.
+• Kiwix Servers (JELLY-DOCKER):
+	• Port 8086 (kiwix -> library-tech.xml): Technical & Q&A ZIMs.
+	• Port 8087 (kiwix-gutenberg -> library-general.xml): Registered the 119 GB wikipedia_en_all_maxi_2026-08.zim archive and verified live pages load.
+• Git Repo State:
+	• pipelines/03_query_router.py is clean on main (git status clean) and runs tech queries in ~0.2s–2.3s via zim-ask.
+
+2. Two Tiny Quick Fixes Before Moving On
+
+1. Route Wikipedia URLs to Port 8087 (pipelines/03_query_router.py):
+	• wikipedia_en_all_maxi_2026-08.zim is now live on :8087, so add "wikipedia_", to GENERAL_PREFIXES in 03_query_router.py (currently it defaults to :8086).
+2. Encode Parentheses in URLs (build_url):
+	• Wrap path with urllib.parse.quote(path, safe="/:@!$&*+,;=-._~") (leaving ( and ) out of safe=) so terminal links with parentheses (e.g., The_Mexican_(song)) don't get cut off when clicked.
+	• (Note: Avoid SQL LIKE queries on nodes(title)—they bypass the B-tree index and cause full-disk scans on HDD2. Stick to nodes_fts MATCH.)
+
+3. Next Milestone (src/ — FastAPI + MCP Server)
+
+• Goal: Turn route_query() from a CLI pointer lookup into a persistent tool for your local LLM (llama-server).
+• Steps when ready:
+	1. Check existing scaffolding in src/.
+	2. Build a persistent FastAPI / MCP server that keeps BAAI/bge-small-en-v1.5 warm in RAM.
+	3. Add an HTML fetcher + tag stripper (e.g., BeautifulSoup / trafilatura) to pull the actual article text from http://192.168.1.214:8086 and :8087 URLs returned by route_query() and feed clean text to llama-server.
